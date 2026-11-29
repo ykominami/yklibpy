@@ -1,9 +1,17 @@
 from yklibpy.command.command import Command
 from yklibpy.command.command_gh_user import CommandGhUser
 from yklibpy.command.fetchcount import FetchCount
+from yklibpy.command.value_counter_result import ValueCounterResult
 from yklibpy.common.loggerx import Loggerx
 
-__all__ = ["Command", "CommandGhUser", "FetchCount", "xmain", "ymain"]
+__all__ = [
+    "Command",
+    "CommandGhUser",
+    "FetchCount",
+    "ValueCounterResult",
+    "xmain",
+    "ymain",
+]
 
 
 def xmain() -> None:

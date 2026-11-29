@@ -1,4 +1,11 @@
-# Repository Guidelines
+## Repository Guidelines
+
+## 個人ナレッジボールト（om MCP）
+
+`om_MCP.md`を読み込んで
+
+## Markdown ファイル群の検索
+Markdown ファイル群の検索は、まず markdown-query Skill を試す。0 ヒットや目的不一致の場合に限り grep_search / read_file にフォールバックする。
 
 ## Project Structure & Module Organization
 

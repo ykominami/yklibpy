@@ -50,6 +50,7 @@ class Scraper:
 
     def _parse_html_file(self, file_path: Path) -> Optional[BeautifulSoup]:
         """HTML ファイルを読み込み、`BeautifulSoup` へ変換する。"""
+        Loggerx.error(f"file_path: {file_path}", __name__)
         try:
             try:
                 encoding = Util.detect_encoding(file_path)

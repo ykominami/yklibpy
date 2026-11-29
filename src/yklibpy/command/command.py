@@ -1,10 +1,19 @@
-import logging
 import subprocess
 from typing import Any, Optional, cast
 
+from yklibpy.command.result import Result
+from yklibpy.common.loggerx import Loggerx
 from yklibpy.common.timex import Timex
 from yklibpy.config.appconfig import AppConfig
 from yklibpy.db.appstore import AppStore
+
+
+def _decode_output(output: str | bytes | None, encoding: str) -> str:
+    if output is None:
+        return ""
+    if isinstance(output, bytes):
+        return output.decode(encoding, errors="replace")
+    return output
 
 
 class Command:
@@ -20,12 +29,13 @@ class Command:
         shell: bool = False,
         encoding: str = "utf-8",
         timeout: Optional[int] = None,
-    ) -> tuple[str, int]:
+    ) -> Result:
         """コマンドを実行し、標準出力と終了コードを返す。
 
         呼び出し先コマンドの標準出力に指定エンコーディングで不正なバイト列が
         含まれていても例外にせず、置換文字（U+FFFD）に置き換えて継続する。
         """
+        resultx = Result()
         try:
             result = subprocess.run(
                 command,
@@ -36,17 +46,25 @@ class Command:
                 errors="replace",
                 timeout=timeout,
             )
-            return result.stdout, result.returncode
+            resultx.kind = Result.KIND_NORMAL
+            resultx.stdout = result.stdout
+            resultx.stderr = result.stderr
+            resultx.returncode = result.returncode
+            return resultx
         except subprocess.TimeoutExpired as e:
             timeout_float = float(timeout) if timeout is not None else float(0)
-            raise subprocess.TimeoutExpired(
-                cmd=command,
-                timeout=timeout_float,
-                output=e.stdout or "",
-                stderr=e.stderr or "",
-            )
-        except subprocess.SubprocessError:
-            raise
+            resultx.kind = Result.KIND_TIMEOUT
+            resultx.stdout = _decode_output(e.stdout, encoding)
+            resultx.stderr = _decode_output(e.stderr, encoding)
+            resultx.returncode = None
+            resultx.timeout = timeout_float
+            return resultx
+        except subprocess.SubprocessError as e:
+            resultx.kind = Result.KIND_ERROR
+            resultx.stdout = _decode_output(getattr(e, "stdout", None), encoding)
+            resultx.stderr = _decode_output(getattr(e, "stderr", None), encoding)
+            resultx.returncode = None
+            return resultx
 
     def run_command_simple(self, command: str | list[str], shell: bool = False) -> str:
         """終了コードを検査しながらコマンドを実行し、標準出力を返す。
@@ -66,8 +84,8 @@ class Command:
             )
             return result.stdout
         except subprocess.CalledProcessError:
-            logging.exception("command failed: %s", command)
-            raise
+            Loggerx.exception(f"command failed: {command}")
+            return ""
 
     def run_command_simple_with_count(
         self,
@@ -80,10 +98,12 @@ class Command:
     ) -> str:
         """取得回数に応じてコマンド実行を制御し、必要時のみ出力を返す。"""
         count = self.get_next_count(appstore)
+        message = ""
         if count == 1 or force:
-            message = self.run_command_simple(command, shell=shell)
-        else:
-            message = ""
+            try:
+                message = self.run_command_simple(command, shell=shell)
+            except Exception:
+                pass
 
         if verbose:
             appstore.show(AppConfig.KIND_DB, AppConfig.BASE_NAME_FETCH)
@@ -93,7 +113,9 @@ class Command:
     def get_next_count(self, appstore: AppStore) -> int:
         """保存済みの実行履歴から次の連番を採番して記録する。"""
         fetch_result = appstore.get_file_assoc_from_db(AppConfig.BASE_NAME_FETCH)
-        fetch_assoc = cast(dict[str, str] | None, fetch_result.value) if fetch_result.ok else None
+        fetch_assoc = (
+            cast(dict[str, str] | None, fetch_result.value) if fetch_result.ok else None
+        )
 
         if not fetch_assoc:
             next_count = 1
@@ -110,4 +132,3 @@ class Command:
 
         appstore.output_db(AppConfig.BASE_NAME_FETCH, cast(dict[str, Any], fetch_assoc))
         return next_count
-

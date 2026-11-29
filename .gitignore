@@ -12,3 +12,11 @@ wheels/
 output_*.yaml
 #
 #_private/
+
+# for mdq
+tools/
+.mdq/
+.cq/
+.toolsearch/
+.venv-*/
+__pycache__/

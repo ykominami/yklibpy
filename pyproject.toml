@@ -1,6 +1,6 @@
 [project]
 name = "yklibpy"
-version = "0.2.15"
+version = "0.2.16"
 description = "Python utility library for HTML scraping, TOML/YAML conversion, and app storage management"
 readme = "README.md"
 authors = [
@@ -11,6 +11,7 @@ dependencies = [
     "bs4>=0.0.2",
     "chardet>=5.2.0",
     "html5lib>=1.1",
+    "lightrag-hku>=1.4.16,<1.5",
     "pyyaml>=6.0.3",
     "toml>=0.10.2",
     "types-pyyaml>=6.0.12.20250915",
